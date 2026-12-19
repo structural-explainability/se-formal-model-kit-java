@@ -39,7 +39,7 @@ jobs:
   # 1) Build, test, and check once. Produces the `release-jar` artifact.
   # ------------------------------------------------------------
   pre-release:
-    uses: ./.github/workflows/pre-release.yml
+    uses: $/.github/workflows/pre-release.yml
 
   # ------------------------------------------------------------
   # 2) Publish the exact jar that pre-release built and checked.
