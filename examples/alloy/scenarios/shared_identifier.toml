@@ -1,0 +1,33 @@
+schema = "se-alloy-scenario-1"
+id = "shared-identifier"
+question = "Does sharing an identifier establish that two component occurrences are the same entity?"
+lean = []
+model = "../shared_identifier.als"
+limitations = "Illustrative example, not tied to a Lean theory. no-counterexample for SameImpliesSharedId holds only within scope 4, and no-instance for SameButDifferentIds only within scope 4; neither is a proof. The counterexample to SharedIdImpliesSame shows only that the model's facts do not force sameness from a shared identifier."
+
+[[command]]
+label = "TwoComponentsShareId"
+kind = "run"
+scope = "for 3"
+expected = "instance-found"
+note = "Distinct occurrences may share an identifier."
+
+[[command]]
+label = "SharedIdImpliesSame"
+kind = "check"
+scope = "for 3"
+expected = "counterexample-found"
+note = "A shared identifier does not force sameness."
+
+[[command]]
+label = "SameImpliesSharedId"
+kind = "check"
+scope = "for 4"
+expected = "no-counterexample"
+
+[[command]]
+label = "SameButDifferentIds"
+kind = "run"
+scope = "for 4"
+expected = "no-instance"
+note = "Excluded by SameAsPreservesIds."

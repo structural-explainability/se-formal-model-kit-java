@@ -1,0 +1,48 @@
+# ============================================================
+# CITATION.cff (How to cite this project)
+# ============================================================
+# REQ.UNIVERSAL: Professional open projects SHOULD include this file.
+# May reference upstream dependencies, but must not refer to downstream.
+# USAGE: See https://citation-file-format.github.io/ for details.
+# check with:
+# uvx cffconvert --validate
+
+cff-version: "1.2.0"
+message: "If you use this work, please cite it using the metadata in CITATION.cff."
+type: software
+
+title: "SE Formal Model Kit (Java)"
+version: "0.1.0"
+date-released: "2026-12-19"
+
+authors:
+  - family-names: Case
+    given-names: Denise M.
+    orcid: "https://orcid.org/0000-0001-6165-7389"
+    affiliation: "Northwest Missouri State University, School of Computer Science and Information Systems, Maryville, MO, USA"
+
+repository-code: "https://github.com/structural-explainability/se-formal-model-kit-java"
+url: "https://github.com/structural-explainability/se-formal-model-kit-java"
+
+license: MIT
+
+abstract: >
+  SE Formal Model Kit (Java) is shared infrastructure for executing and evaluating formal
+  models in Structural Explainability research repositories. It fetches the
+  latest release of each supported modeling tool into a user cache, runs
+  models, records results with the tool, runtime, and solver versions needed
+  for reproduction, and checks scenario files against expected outcomes.
+  Each tool's result vocabulary is kept as that tool defines it; Alloy
+  outcomes are always reported with the scope in which they were obtained.
+  Models, scenarios, and expected results remain under the ownership of each
+  theory repository. Alloy is supported; Refinery support is planned.
+
+keywords:
+  - structural-explainability
+  - formal-models
+  - alloy
+  - model-finding
+  - bounded-verification
+  - reproducibility
+  - scenarios
+  - formal-theory

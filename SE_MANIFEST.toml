@@ -1,0 +1,99 @@
+# ============================================================
+# SE_MANIFEST.toml (Repository Declaration)
+# ============================================================
+# validate with:
+# uvx se-manifest-schema validate-manifest --strict
+
+schema = "se-manifest-schema"
+schema_version = "0.6.1"
+schema_url = "https://raw.githubusercontent.com/structural-explainability/se-manifest-schema/main/manifest-schema.toml"
+
+# === Framework Context ===
+
+[meta]
+framework = "Structural Explainability"
+framework_url = "https://github.com/structural-explainability"
+purpose = "Declares this repository's role in the Structural Explainability ecosystem."
+
+# === Repository Identity ===
+
+[repository]
+organization = "structural-explainability"
+name = "se-formal-model-kit-java"
+class = "engine"
+kind = "formal-model-kit"
+status = "active"
+since = "2026"
+summary = "Shared infrastructure for executing and evaluating formal models in Structural Explainability research repositories: fetching modeling tools, running models, recording reproducible results, and checking scenarios against expected outcomes."
+
+# === Layer Position ===
+
+[layer]
+space = "formal-theory"
+role = "model-engine"
+
+# === Dependency Declarations ===
+
+[depends]
+required = []
+optional = []
+
+# === Provided Artifacts ===
+
+[provides]
+artifacts = [
+    "model-tool-fetch-engine",
+    "alloy-model-runner",
+    "alloy-scenario-schema",
+    "alloy-scenario-check-engine",
+    "model-result-record",
+    "release-jar",
+]
+
+# === Scope ===
+
+[scope]
+includes = [
+    "fetching the latest release of supported modeling tools into a user cache",
+    "running Alloy model commands",
+    "structured model result records with tool, runtime, and solver versions",
+    "Alloy scenario schema and scenario checking against expected outcomes",
+    "shared reporting conventions across modeling tools",
+    "planned Refinery support",
+]
+
+excludes = [
+    "Lean theory semantics",
+    "formal correctness claims",
+    "proofs of theorems from bounded model results",
+    "theory-specific models, scenarios, assumptions, and expected results",
+    "Z3 encodings and runners (kept in Python inside theory repositories)",
+    "translation of one tool's results into another tool's statuses",
+    "theory-reference artifacts (se-theory-reference-kit)",
+    "manifest schema authority",
+    "claims of truth, correctness, legitimacy, obligation, or enforcement",
+]
+
+# === Validation ===
+
+[validation]
+entrypoint = "uvx se-manifest-schema validate-manifest"
+strict_entrypoint = "uvx se-manifest-schema validate-manifest --strict"
+tag_entrypoint = "uvx se-manifest-schema check-version --require-tag"
+
+# === Governance ===
+
+[naming]
+pattern = "se-formal-model-kit-java"
+
+[governance]
+authority = "structural-explainability"
+
+# === External references ===
+
+[citation]
+cff = "CITATION.cff"
+preferred = "software"
+
+[traceability]
+identifier_map = "none"

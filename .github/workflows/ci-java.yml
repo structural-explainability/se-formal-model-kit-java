@@ -1,0 +1,128 @@
+# ============================================================
+# .github/workflows/ci-java.yml (ALL-JAVA-GRADLE-REPOS)
+# ============================================================
+# Updated: 2026-12-19
+#
+# WHAT: A GitHub Actions workflow that automatically checks project quality.
+#       GitHub Actions is GitHub's built-in project automation service.
+#       This YAML file tells GitHub what commands to run and when to run them.
+#
+# WHEN: Use for Java projects built with the Gradle wrapper
+#       (gradlew, gradle/wrapper/, build.gradle.kts).
+#       Sections A and B are generic for such projects.
+#       Section C holds checks specific to this repository.
+#
+# TRIGGER: Runs automatically when changes are pushed to the main branch
+#          or a pull request targets main. It can also be started manually.
+#          GitHub runs the checks on a fresh, temporary computer.
+#
+# WHY: Automated checks catch errors early and help ensure that the project
+#      builds and its tests pass beyond the developer's computer.
+#      This workflow checks repository hygiene, validates the Gradle wrapper,
+#      compiles, runs the tests, and runs repository-specific checks.
+#
+# CI/CD: Continuous Integration (CI) automatically checks changes.
+#        Continuous Delivery/Deployment (CD) prepares or publishes work.
+#        This workflow performs CI only; it does not publish anything.
+#        release-jar.yml handles releases.
+#
+# SKILLS: Git, GitHub, GitHub Actions, CI/CD, Java, Gradle,
+#         automated testing, and project automation.
+#
+# REQ: Repository MUST contain the Gradle wrapper (gradlew, gradle/wrapper/).
+# REQ: CI MUST NOT introduce rules that are not reproducible locally.
+# REQ: CI MUST validate only; it never persists file changes or publishes.
+# ============================================================
+
+# Name shown in the repository Actions tab.
+name: CI (Java + Gradle)
+
+on:
+  push:
+    branches: [main] # WHY: Validate on every push to GitHub branch `main`.
+  pull_request:
+    branches: [main] # WHY: Validate pull requests before merge.
+  workflow_dispatch: # WHY: Allow manual trigger from Actions tab.
+
+permissions: # WHY: Least privilege; this job only needs repository read access.
+  contents: read # WHY: CI validates repository contents and never pushes changes.
+
+concurrency:
+  group: ci-java-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+  # WHY: Cancel a running CI check when new code is pushed to the same branch.
+
+jobs:
+  ci:
+    name: Repo checks, build, and tests
+    runs-on: ubuntu-latest # WHY: Linux matches most production deployments.
+    timeout-minutes: 30 # WHY: Fail fast if a step hangs unexpectedly.
+
+    steps:
+      # ============================================================
+      # A) ASSEMBLE: Checkout code and set up environment
+      # ============================================================
+
+      - name: A1) Checkout repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+        # WHY: Required so all subsequent steps can access repo files.
+
+      - name: A2) Validate the Gradle wrapper jar
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        # WHY: The wrapper jar is a committed binary; confirm it is an official Gradle release.
+
+      - name: A3) Set up Java (with Gradle caching)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25" # WHY: Latest LTS; compiled bytecode targets the release set in build.gradle.kts.
+          cache: gradle
+          # WHY: Cache Gradle downloads for faster subsequent runs.
+
+      - name: A4) Install uv (for prek)
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        # WHY: uvx runs prek without a permanent installation.
+
+      - name: A5) Show tool versions
+        run: |
+          java -version
+          ./gradlew --version
+          uv --version
+        # WHY: Version output makes CI logs easier to debug when tools change.
+
+      - name: A6) Run repository hooks on all files (prek)
+        run: uvx prek run --all-files
+        # WHY: Run the same repository hygiene checks used locally.
+        # OBS: prek reads the repository's prek.toml configuration.
+        # OBS: Autofixing hooks may modify the ephemeral CI checkout.
+        #      If they do, the hook runner fails because the committed files
+        #      were not already in their required final state.
+        # FIX: Run uvx prek run --all-files locally, review any autofixes,
+        #      fix remaining issues by hand, then git add, commit, and push.
+
+      # ============================================================
+      # B) BUILD AND TEST
+      # ============================================================
+
+      - name: B1) Compile and package
+        run: ./gradlew assemble
+        # WHY: Compiler warnings are errors (see build.gradle.kts), so this also lints.
+
+      # ============================================================
+      # C) REPOSITORY-SPECIFIC CHECKS (se-formal-model-kit-java)
+      # ============================================================
+
+      - name: C1) Fetch the latest Alloy into the user cache
+        run: java -jar build/libs/se-formal-model-kit-java.jar alloy fetch
+        # WHY: The integration tests use the cached Alloy and are skipped without it.
+        # OBS: Exercises the kit's own fetch from GitHub Releases.
+
+      - name: C2) Run all tests, including Alloy integration tests
+        run: ./gradlew build
+        # OBS: In a generic Java + Gradle repository, this is the B2 step.
+
+      - name: C3) Check the example scenarios
+        run: java -jar build/libs/se-formal-model-kit-java.jar check examples/alloy/scenarios
+        # WHY: Run the kit end to end the way theory repositories run it.

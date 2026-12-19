@@ -1,0 +1,101 @@
+# ============================================================
+# .github/workflows/pre-release.yml (se-formal-model-kit-java)
+# ============================================================
+# Updated: 2026-12-19
+#
+# WHY: Build and validate the release jar before publishing.
+# REQ: Called by release-jar.yml; may also be run manually.
+# OBS: Mirrors the org's Python pre-release workflow, using Gradle.
+
+name: Pre-Release Checks and Build
+
+on:
+  workflow_call:     # WHY: Called by release-jar.yml.
+  workflow_dispatch: # WHY: Allow manual trigger for pre-release checks if needed.
+
+permissions: # WHY: Use least privileges required.
+  contents: read
+
+jobs:
+  pre-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # WHY: Prevent hanging jobs. If over, it is likely stuck.
+
+    steps:
+      # ============================================================
+      # A) ASSEMBLE: Checkout code and set up environment
+      # ============================================================
+
+      - name: A1) Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: A2) Validate the Gradle wrapper jar
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        # WHY: The wrapper jar is a committed binary; confirm it is an official Gradle release.
+
+      - name: A3) Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25" # WHY: Latest LTS; the jar itself targets Java 21.
+
+      - name: A4) Display versions
+        run: |
+          java -version
+          ./gradlew --version
+        # WHY: Version output makes release logs easier to debug.
+
+      # ============================================================
+      # B) BASELINE CHECKS: Version, clean tree, build, test, example
+      # ============================================================
+
+      - name: B1) Ensure the project version matches the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -e
+          TAG="${GITHUB_REF_NAME#v}"
+          PROJECT=$(./gradlew -q properties --property version | sed -n 's/^version: //p')
+          echo "Tag version: $TAG"
+          echo "Project version (build.gradle.kts): $PROJECT"
+          if [[ "$TAG" != "$PROJECT" ]]; then
+            echo "ERROR: build.gradle.kts version $PROJECT does not match tag $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: B2) Verify git is clean before build
+        shell: bash
+        run: |
+          git status --short
+          if [[ $(git status --porcelain) ]]; then
+            echo "ERROR: Git tree is dirty before build!"
+            exit 1
+          fi
+
+      - name: B3) Build the jar and fetch the latest Alloy
+        run: |
+          ./gradlew jar
+          java -jar build/libs/se-formal-model-kit-java.jar alloy fetch
+        # WHY: The integration tests use the cached Alloy and are skipped without it.
+
+      - name: B4) Build and test
+        run: ./gradlew build
+
+      - name: B5) Check the example scenarios
+        run: java -jar build/libs/se-formal-model-kit-java.jar check examples/alloy/scenarios
+
+      - name: B6) Record the jar checksum
+        working-directory: build/libs
+        run: sha256sum se-formal-model-kit-java.jar | tee se-formal-model-kit-java.jar.sha256
+
+      - name: B7) Upload the release jar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-jar
+          path: |
+            build/libs/se-formal-model-kit-java.jar
+            build/libs/se-formal-model-kit-java.jar.sha256
+          if-no-files-found: error
+        # WHY: Publish the exact validated jar in the release workflow.
