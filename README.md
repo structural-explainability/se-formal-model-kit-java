@@ -369,6 +369,22 @@ At run time it is loaded, with the cached Refinery libraries,
 in its own class loader behind the `RefineryEngine` interface,
 whose methods take and return only JDK types (FMK-D-0008).
 
+## Annotations
+
+[.annotations/annotations.md](.annotations/annotations.md)
+
+## Changelog
+
+[CHANGELOG.md](CHANGELOG.md)
+
+## Citation
+
+[CITATION.cff](CITATION.cff)
+
 ## License
 
 [MIT](./LICENSE)
+
+## Manifest
+
+[SE_MANIFEST.toml](SE_MANIFEST.toml)

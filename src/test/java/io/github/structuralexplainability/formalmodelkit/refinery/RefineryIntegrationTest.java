@@ -60,6 +60,7 @@ class RefineryIntegrationTest {
         assertTrue(r.out.contains("Refinery version: "), r.out);
         assertTrue(r.out.contains("engine reports 0."), r.out);
         assertTrue(r.out.contains("Failures: 0"), r.out);
+        assertEquals("DISABLED", System.getProperty(RefineryDistribution.GUICE_BYTECODE_OPTION));
         String doc = Files.readString(json);
         assertTrue(doc.contains("\"schema\": \"se-formal-model-refinery-check-1\""), doc);
         assertTrue(doc.contains("\"composed_sha256\""), doc);

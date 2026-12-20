@@ -54,6 +54,9 @@ public final class RefineryDistribution {
     private static final String ENGINE_JAR = RESOURCE_DIR + "refinery-engine.jar";
     private static final Pattern RELEASE = Pattern.compile("<release>([^<]+)</release>");
 
+    /** Guice system property controlling runtime bytecode generation. */
+    static final String GUICE_BYTECODE_OPTION = "guice_bytecode_gen_option";
+
     /**
      * One Refinery runtime library.
      *
@@ -317,6 +320,12 @@ public final class RefineryDistribution {
      * @return the engine; closing it closes its class loader
      */
     public static RefineryEngine load(Resolved resolved) {
+        // WHY: Refinery's Guice uses sun.misc.Unsafe for bytecode generation, which
+        // Java 24 and later warn about (and a future JDK will deny). Refinery does not
+        // need that generation, so turn it off unless the user has set it.
+        if (System.getProperty(GUICE_BYTECODE_OPTION) == null) {
+            System.setProperty(GUICE_BYTECODE_OPTION, "DISABLED");
+        }
         List<URL> urls = new ArrayList<>();
         try {
             if (resolved.engineJar() != null) {

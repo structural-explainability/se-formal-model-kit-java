@@ -224,3 +224,7 @@ so results from either kit should read alike and both may share one tool cache.
   using it needs a kit rebuilt against it.
 - Theory-repository CI already uses Java 25, so the Refinery step needs no change there.
 - The first Refinery run downloads about 40 to 60 MB into the cache.
+- Before loading the engine, the kit sets the system property
+  `guice_bytecode_gen_option=DISABLED` unless the user has set it.
+  Refinery's Guice otherwise calls `sun.misc.Unsafe`, which Java 24 and later
+  warn about and a future JDK will deny; Refinery does not need that bytecode generation.

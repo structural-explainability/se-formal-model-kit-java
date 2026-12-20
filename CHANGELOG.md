@@ -48,6 +48,9 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 - Refinery commands need Java 25 or later (Refinery 0.3.0's requirement);
   Alloy commands still need only Java 21. The Refinery engine is compiled for Java 25
   in its own source set and packed into the kit jar as a nested jar.
+- Refinery commands set `guice_bytecode_gen_option=DISABLED` (unless already set),
+  so Refinery's Guice does not call `sun.misc.Unsafe`. Java 24 and later warned on
+  that call, mid-report; results are unchanged.
 
 ---
 
