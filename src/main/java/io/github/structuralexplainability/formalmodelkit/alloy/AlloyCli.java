@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /** The {@code alloy} subcommands: fetch, versions, run, and check. */
@@ -103,9 +104,22 @@ public final class AlloyCli {
             case "fetch" -> fetch(opts);
             case "versions" -> versions(opts);
             case "run" -> runModel(opts);
-            case "check" -> check(opts);
+            case "check" -> check(scenarioFiles(opts.positional()), opts, null);
             default -> throw new UsageException("Unknown alloy subcommand: " + args.get(0));
         };
+    }
+
+    /**
+     * Checks the given Alloy scenario files, as {@code alloy check} does.
+     * Used by the tool-independent {@code check} command.
+     *
+     * @param files      scenario files
+     * @param optionArgs Alloy options ({@code --out}, {@code --instances}, {@code --alloy-jar}, {@code --offline})
+     * @param results    receives the results document instead of {@code --out}, or null to honor {@code --out}
+     * @return the exit code
+     */
+    public int checkFiles(List<Path> files, List<String> optionArgs, Consumer<Map<String, Object>> results) {
+        return check(files, Options.parse(optionArgs, env), results);
     }
 
     private AlloyDistribution distribution() {
@@ -179,8 +193,7 @@ public final class AlloyCli {
         }
     }
 
-    private int check(Options opts) {
-        List<Path> files = scenarioFiles(opts.positional());
+    private int check(List<Path> files, Options opts, Consumer<Map<String, Object>> sink) {
         if (files.isEmpty()) {
             throw new UsageException("No scenario files found"
                 + (opts.positional().isEmpty() ? " in src/*/models/alloy/scenarios" : " in " + opts.positional()));
@@ -251,7 +264,13 @@ public final class AlloyCli {
             out.println();
             out.println("note: " + AlloyReport.SCOPE_NOTE);
             out.println("Failures: " + failures);
-            writeJson(opts.out(), AlloyReport.check(AlloyReport.environment(alloy, solver), records, invalid, failures));
+            Map<String, Object> document =
+                AlloyReport.check(AlloyReport.environment(alloy, solver), records, invalid, failures);
+            if (sink != null) {
+                sink.accept(document);
+            } else {
+                writeJson(opts.out(), document);
+            }
             return failures == 0 ? ModelKit.EXIT_OK : ModelKit.EXIT_FAILURE;
         } catch (IOException e) {
             throw new UsageException("Could not close Alloy: " + e.getMessage(), e);
@@ -275,7 +294,7 @@ public final class AlloyCli {
      * @param paths files or directories; empty for the default
      * @return scenario files, sorted
      */
-    List<Path> scenarioFiles(List<String> paths) {
+    public List<Path> scenarioFiles(List<String> paths) {
         List<Path> roots = new ArrayList<>();
         if (paths.isEmpty()) {
             Path src = workingDir.resolve("src");

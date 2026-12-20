@@ -1,7 +1,7 @@
 # ============================================================
 # .github/workflows/ci-java.yml (ALL-JAVA-GRADLE-REPOS)
 # ============================================================
-# Updated: 2026-12-19
+# Updated: 2026-12-20
 #
 # WHAT: A GitHub Actions workflow that automatically checks project quality.
 #       GitHub Actions is GitHub's built-in project automation service.
@@ -119,10 +119,15 @@ jobs:
         # WHY: The integration tests use the cached Alloy and are skipped without it.
         # OBS: Exercises the kit's own fetch from GitHub Releases.
 
-      - name: C2) Run all tests, including Alloy integration tests
+      - name: C2) Fetch the Refinery libraries into the user cache
+        run: java -jar build/libs/se-formal-model-kit-java.jar refinery fetch
+        # WHY: Exercises the kit's own fetch from Maven Central with SHA-256 checks.
+        # OBS: Refinery integration tests load Gradle's resolved libraries instead.
+
+      - name: C3) Run all tests, including Alloy and Refinery integration tests
         run: ./gradlew build
         # OBS: In a generic Java + Gradle repository, this is the B2 step.
 
-      - name: C3) Check the example scenarios
-        run: java -jar build/libs/se-formal-model-kit-java.jar check examples/alloy/scenarios
+      - name: C4) Check the example scenarios
+        run: java -jar build/libs/se-formal-model-kit-java.jar check examples/alloy/scenarios examples/refinery/scenarios
         # WHY: Run the kit end to end the way theory repositories run it.

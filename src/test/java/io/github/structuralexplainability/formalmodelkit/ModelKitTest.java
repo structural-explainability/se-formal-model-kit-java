@@ -43,16 +43,33 @@ class ModelKitTest {
     }
 
     @Test
-    void topLevelCheckDelegatesToAlloyCheck() {
-        // Same option parsing as `alloy check`, so an unknown option is a usage error.
+    void topLevelCheckRejectsUnknownOptions() {
         assertEquals(ModelKit.EXIT_USAGE, run("check", "--fast"));
         assertTrue(err.toString(StandardCharsets.UTF_8).contains("Unknown option: --fast"));
         assertTrue(out.toString(StandardCharsets.UTF_8).isEmpty());
     }
 
     @Test
-    void refineryIsReservedButNotImplemented() {
-        assertEquals(ModelKit.EXIT_USAGE, run("refinery", "check"));
-        assertTrue(err.toString(StandardCharsets.UTF_8).contains("planned"));
+    void helpListsRefinery() {
+        assertEquals(ModelKit.EXIT_OK, run("--help"));
+        assertTrue(out.toString(StandardCharsets.UTF_8).contains("refinery check"));
+    }
+
+    @Test
+    void refineryNeedsASubcommand() {
+        assertEquals(ModelKit.EXIT_USAGE, run("refinery"));
+        assertTrue(err.toString(StandardCharsets.UTF_8).contains("refinery needs a subcommand"));
+    }
+
+    @Test
+    void unknownRefinerySubcommandIsAUsageError() {
+        assertEquals(ModelKit.EXIT_USAGE, run("refinery", "solve"));
+        assertTrue(err.toString(StandardCharsets.UTF_8).contains("Unknown refinery subcommand"));
+    }
+
+    @Test
+    void refineryRunRejectsANonIntegerSeed() {
+        assertEquals(ModelKit.EXIT_USAGE, run("refinery", "run", "x.problem", "--seed", "one"));
+        assertTrue(err.toString(StandardCharsets.UTF_8).contains("--seed needs an integer"));
     }
 }

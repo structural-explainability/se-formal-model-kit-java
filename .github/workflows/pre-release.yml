@@ -1,7 +1,7 @@
 # ============================================================
 # .github/workflows/pre-release.yml (se-formal-model-kit-java)
 # ============================================================
-# Updated: 2026-12-19
+# Updated: 2026-12-20
 #
 # WHY: Build and validate the release jar before publishing.
 # REQ: Called by release-jar.yml; may also be run manually.
@@ -74,17 +74,19 @@ jobs:
             exit 1
           fi
 
-      - name: B3) Build the jar and fetch the latest Alloy
+      - name: B3) Build the jar and fetch the latest Alloy and the Refinery libraries
         run: |
           ./gradlew jar
           java -jar build/libs/se-formal-model-kit-java.jar alloy fetch
-        # WHY: The integration tests use the cached Alloy and are skipped without it.
+          java -jar build/libs/se-formal-model-kit-java.jar refinery fetch
+        # WHY: The Alloy integration tests use the cached Alloy and are skipped without it.
+        # OBS: The Refinery fetch checks every recorded library against Maven Central.
 
       - name: B4) Build and test
         run: ./gradlew build
 
       - name: B5) Check the example scenarios
-        run: java -jar build/libs/se-formal-model-kit-java.jar check examples/alloy/scenarios
+        run: java -jar build/libs/se-formal-model-kit-java.jar check examples/alloy/scenarios examples/refinery/scenarios
 
       - name: B6) Record the jar checksum
         working-directory: build/libs

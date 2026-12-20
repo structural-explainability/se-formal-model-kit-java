@@ -13,6 +13,44 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 
 ---
 
+## [0.2.0] - 2026-12-20
+
+### Added
+
+- Refinery support (FMK-D-0008):
+  - `refinery fetch` fetches the Refinery libraries the kit was built against
+    from Maven Central into the user cache, verifying each file's SHA-256.
+    Only the current platform's native OR-Tools library is fetched.
+  - `refinery versions` prints the kit, Java, and Refinery versions,
+    the library-set SHA-256, and the engine SHA-256.
+  - `refinery run` propagates and generates once on a problem, records results as JSON
+    (schema `se-formal-model-refinery-run-1`), and can write generated models as problem text.
+  - `refinery check` checks scenario files (schema `se-refinery-scenario-1`)
+    against expected outcomes, prints a results table, and exits 1 on any failure
+    (results schema `se-formal-model-refinery-check-1`).
+- Outcomes in Refinery's own terms: `consistent`, `inconsistent`, `propagation-rejected`
+  (propagation); `success`, `unsatisfiable`, `timeout`, `initialization-rejected` (generation);
+  expected truth values of ground atoms as `true`, `false`, `unknown`, or `error`.
+- Scenario tasks may name a task they `require`; the judgment is interpreted
+  only when that task observed a consistent model.
+- Reproducibility record for Refinery: problem SHA-256 and composed-text SHA-256
+  per task, seed, solution count, time limit, Refinery version, library-set and engine SHA-256,
+  and the latest Refinery release on Maven Central.
+- Example problem and scenario in `examples/refinery/`.
+
+### Changed
+
+- `check` routes each scenario file to its tool by its `schema` and runs every tool
+  whose scenarios are present; with no paths it reads `src/*/models/alloy/scenarios/`
+  and `src/*/models/refinery/scenarios/`. With only Alloy scenarios, output is unchanged.
+  When both tools run, `--out` writes one document (schema `se-formal-model-check-1`)
+  holding each tool's own check document unchanged.
+- Refinery commands need Java 25 or later (Refinery 0.3.0's requirement);
+  Alloy commands still need only Java 21. The Refinery engine is compiled for Java 25
+  in its own source set and packed into the kit jar as a nested jar.
+
+---
+
 ## [0.1.0] - 2026-12-19
 
 ### Added
@@ -124,28 +162,41 @@ uvx se-manifest-schema validate-manifest --strict
 npx markdownlint-cli2 --fix
 ```
 
-Update Gradle wrapper, build, fetch the latest Alloy, test, and check the example.
+Update Gradle wrapper, build, fetch the latest Alloy and the Refinery libraries,
+test, and check the examples.
+Refinery needs Java 25 or later; Alloy needs Java 21 or later.
 These commands work in both PowerShell and Git Bash:
 
 ```shell
+java -version
 ./gradlew wrapper --gradle-version latest
 git update-index --chmod=+x gradlew
 
 ./gradlew jar
 java -jar build/libs/se-formal-model-kit-java.jar alloy fetch
+java -jar build/libs/se-formal-model-kit-java.jar refinery fetch
+java -jar build/libs/se-formal-model-kit-java.jar refinery versions
 ./gradlew build
 java -jar build/libs/se-formal-model-kit-java.jar check examples/alloy/scenarios
+java -jar build/libs/se-formal-model-kit-java.jar check examples/refinery/scenarios
+java -jar build/libs/se-formal-model-kit-java.jar check examples/alloy/scenarios examples/refinery/scenarios --out build/check.json
+java -jar build/libs/se-formal-model-kit-java.jar refinery run examples/refinery/shared_identifier.problem --solutions 5 --atom "sameAs(c1, c2)" --instances build/models
 ```
 
-The integration tests run Alloy from the user cache and never download,
+The Alloy integration tests run Alloy from the user cache and never download,
 so `alloy fetch` comes before `build`.
 Without a cached Alloy release they are reported as SKIPPED, not failed.
+The Refinery integration tests load the engine and Gradle's resolved Refinery libraries
+and need no network; they are SKIPPED on Java older than 25.
+`refinery fetch` checks every recorded library against Maven Central by SHA-256.
+The combined `check` writes one `se-formal-model-check-1` document to `build/check.json`.
 
 Dependencies use dynamic versions (`+`) and resolve to their latest stable release.
 Show the resolved versions with:
 
 ```shell
 ./gradlew dependencies --configuration runtimeClasspath
+./gradlew dependencies --configuration refineryEngineRuntimeClasspath
 ```
 
 ### Task 3. Commit, push, tag
@@ -166,13 +217,14 @@ git push origin vX.Y.Z
 ## Only As Needed (delete a tag)
 
 ```shell
-git tag -d vX.Z.Y
-git push origin :refs/tags/vX.Z.Y
+git tag -d vX.Y.Z
+git push origin :refs/tags/vX.Y.Z
 ```
 
 ## Links
 
-[Unreleased]: https://github.com/structural-explainability/se-formal-model-kit-java/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/structural-explainability/se-formal-model-kit-java/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/structural-explainability/se-formal-model-kit-java/releases/tag/v0.2.0
 [0.1.0]: https://github.com/structural-explainability/se-formal-model-kit-java/releases/tag/v0.1.0
 
 <!-- markdownlint-enable MD024 -->

@@ -1,0 +1,42 @@
+% shared_identifier.problem
+%
+% Example problem for se-formal-model-kit-java.
+% Question: does sharing an identifier establish that two component
+% occurrences are the same entity?
+%
+% Interpretation:
+%   Identifier  an identifier value.
+%   Component   a component occurrence. Distinct nodes are distinct
+%               occurrences, not necessarily distinct entities.
+%   ids         the identifiers recorded for an occurrence.
+%   sameAs      the judgment that two occurrences are the same entity.
+%
+% The partial model below fixes the occurrences and their identifiers and
+% leaves sameAs unknown; the scenario asks which completions exist.
+% This problem is illustrative and is not tied to a Lean theory.
+
+class Identifier.
+
+class Component {
+    Identifier[1..*] ids
+}
+
+pred sameAs(Component a, Component b).
+
+% sameAs is an equivalence relation on components.
+error notReflexive(Component a) <-> !sameAs(a, a).
+error notSymmetric(Component a, Component b) <-> sameAs(a, b), !sameAs(b, a).
+error notTransitive(Component a, Component b, Component c) <->
+    sameAs(a, b), sameAs(b, c), !sameAs(a, c).
+
+% Occurrences judged the same carry the same identifiers.
+error sameButDifferentIds(Component a, Component b, Identifier i) <->
+    sameAs(a, b), ids(a, i), !ids(b, i).
+
+% The observed occurrences: c1 and c2 share i1; c3 carries only i2.
+Identifier(i1). Identifier(i2).
+Component(c1). Component(c2). Component(c3).
+ids(c1, i1). ids(c2, i1). ids(c3, i2).
+default !ids(*, *).
+!exists(Identifier::new).
+!exists(Component::new).

@@ -182,3 +182,45 @@ so results from either kit should read alike and both may share one tool cache.
   No separate conventions repository is created in advance.
 - A future Python kit would hold reusable execution infrastructure only.
   Theory-specific Z3 encodings remain in their theory repositories (FMK-D-0002).
+
+---
+
+## FMK-D-0008: Refinery is fetched as a recorded library set and run by an isolated engine
+
+### Date recorded
+
+2026-12-20 (proposed; awaiting maintainer review)
+
+### Decision
+
+- The kit's Refinery engine is the only code that calls the Refinery API.
+  It lives in its own source set, compiled for the Java release Refinery requires
+  (Java 25 for Refinery 0.3.0), and is packed into the kit jar as a nested jar.
+- When the kit is built, the resolved Refinery library set is recorded
+  (Maven coordinates and SHA-256 of each file).
+  At run time the kit fetches exactly that set from Maven Central into the
+  shared user cache, verifies every file, and loads the engine and libraries
+  in their own class loader.
+- Native OR-Tools libraries are tagged by platform; only the current platform's is fetched.
+- Refinery commands check the Java version first and fail with exit code 2 on an older Java.
+  Alloy commands keep the Java 21 baseline (FMK-D-0004).
+- Each run records the Refinery version, the library-set and engine SHA-256,
+  and the latest Refinery release on Maven Central.
+
+### Rationale
+
+- Refinery publishes no standalone tool jar, only Maven libraries
+  and desktop installers, so the Alloy approach of fetching one release jar does not apply.
+- Bundling the libraries would grow the kit jar from under 1 MB to about 145 MB,
+  mostly native OR-Tools libraries for five platforms.
+- Refinery 0.3.0 requires Java 25. Raising the whole kit to Java 25 would drop
+  Java 21 users of the Alloy support for no Alloy reason.
+
+### Consequences
+
+- FMK-D-0005 (latest version on every run) holds in a weaker form for Refinery:
+  the version is the latest stable release when the kit is built, not when it runs.
+  A newer release on Maven Central is reported on every online run;
+  using it needs a kit rebuilt against it.
+- Theory-repository CI already uses Java 25, so the Refinery step needs no change there.
+- The first Refinery run downloads about 40 to 60 MB into the cache.

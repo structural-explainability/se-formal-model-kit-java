@@ -1,0 +1,55 @@
+schema = "se-refinery-scenario-1"
+id = "shared-identifier-partial"
+question = "Given the recorded identifiers, is sameness of two occurrences that share an identifier decided?"
+lean = []
+problem = "../shared_identifier.problem"
+limitations = "Illustrative example, not tied to a Lean theory. The carrier is closed (no new nodes), so success and unsatisfiable concern completions of this partial model only. unsatisfiable is the generator's report, not a proof."
+
+[[task]]
+label = "partial-model"
+kind = "propagate"
+expected = "consistent"
+note = "Propagation alone decides nothing about sameAs here."
+
+[task.values]
+"sameAs(c1, c2)" = "unknown"
+"ids(c3, i1)" = "false"
+
+[[task]]
+label = "completion-exists"
+kind = "generate"
+requires = "partial-model"
+expected = "success"
+
+[[task]]
+label = "shared-id-same"
+kind = "generate"
+requires = "completion-exists"
+statements = ["sameAs(c1, c2)."]
+expected = "success"
+note = "A completion identifies c1 and c2."
+
+[[task]]
+label = "shared-id-distinct"
+kind = "generate"
+requires = "completion-exists"
+statements = ["!sameAs(c1, c2)."]
+expected = "success"
+note = "Another completion separates them, so a shared identifier does not force sameness."
+
+[[task]]
+label = "different-ids-same"
+kind = "generate"
+requires = "completion-exists"
+statements = ["sameAs(c1, c3)."]
+expected = "unsatisfiable"
+note = "Excluded by sameButDifferentIds."
+
+[[task]]
+label = "alternatives"
+kind = "generate"
+requires = "completion-exists"
+solutions = 5
+solution_count = 2
+expected = "success"
+note = "Asks for up to five distinct completions and expects two: c1 and c2 identified or not; c3 is forced apart."
